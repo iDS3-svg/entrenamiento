@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Entrenamiento</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+  body { background: #09090b; color: #f4f4f5; padding: 12px; min-height: 100vh; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  h1 { font-size: 1rem; font-weight: 800; }
+  .sub { font-size: .74rem; color: #a1a1aa; }
+  .mode-wrap { display: flex; gap: 4px; background: #18181b; border: 1px solid #27272a; padding: 3px; border-radius: 9px; }
+  .mode-btn {
+    background: transparent; color: #a1a1aa; border: 0; border-radius: 6px;
+    padding: 5px 10px; font-size: .74rem; font-weight: 700; cursor: pointer;
+  }
+  .mode-btn.active { background: #22c55e; color: #052e16; }
+
+  .layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 10px; }
+  .card { background: #18181b; border: 1px solid #27272a; border-radius: 12px; padding: 12px; }
+
+  .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .cal-title { font-size: .92rem; font-weight: 700; text-transform: capitalize; }
+  .nav-btn {
+    background: #27272a; color: #f4f4f5; border: 0; border-radius: 7px;
+    padding: 5px 10px; font-weight: 700; cursor: pointer;
+  }
+  .dow-row, .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .dow { text-align: center; font-size: .68rem; color: #71717a; font-weight: 700; padding-bottom: 4px; }
+  .day {
+    aspect-ratio: 1 / 1; border-radius: 9px; border: 1px solid #27272a; background: #09090b;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: .78rem; font-weight: 700; cursor: pointer; position: relative; color: #a1a1aa;
+  }
+  .day.empty { border: 0; background: transparent; cursor: default; }
+  .day.train { border-color: #3f3f46; color: #f4f4f5; }
+  .day.train::after {
+    content: ""; width: 5px; height: 5px; border-radius: 50%; background: #38bdf8;
+    position: absolute; bottom: 5px;
+  }
+  .day.done { background: #052e16; border-color: #22c55e; color: #86efac; }
+  .day.done::after { background: #22c55e; }
+  .day.today { outline: 2px solid #f59e0b; outline-offset: -2px; }
+  .day.sel { box-shadow: 0 0 0 2px #f4f4f5; }
+
+  .stats { display: flex; justify-content: space-between; margin-top: 10px; font-size: .74rem; color: #a1a1aa; }
+  .badge {
+    display: inline-block; background: #27272a; color: #e4e4e7; border-radius: 6px;
+    padding: 3px 8px; font-size: .7rem; font-weight: 700; margin-bottom: 8px;
+  }
+  .w-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 2px; }
+  .w-meta { font-size: .75rem; color: #a1a1aa; margin-bottom: 10px; }
+  .sec-box { background: #09090b; border: 1px solid #27272a; border-radius: 9px; padding: 9px; margin-bottom: 8px; }
+  .sec-name { font-size: .74rem; text-transform: uppercase; letter-spacing: .5px; color: #38bdf8; font-weight: 800; margin-bottom: 5px; }
+  .ex-list { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .ex-list li { font-size: .82rem; color: #e4e4e7; display: flex; justify-content: space-between; gap: 8px; }
+  .ex-reps { font-size: .72rem; color: #a1a1aa; white-space: nowrap; }
+
+  .btn-done {
+    width: 100%; padding: 11px; border-radius: 10px; border: 0; font-weight: 800;
+    font-size: .86rem; cursor: pointer; margin-top: 4px;
+    background: #22c55e; color: #052e16;
+  }
+  .btn-done.is-done { background: #27272a; color: #86efac; border: 1px solid #16a34a; }
+  .rest-msg { font-size: .84rem; color: #a1a1aa; padding: 14px 0; line-height: 1.45; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <h1>Entrenamiento 3×45</h1>
+      <div class="sub" id="statusLine">Cargando...</div>
+    </div>
+    <div class="mode-wrap">
+      <button class="mode-btn" id="btnGym">Gym</button>
+      <button class="mode-btn" id="btnCasa">Casa</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <div class="cal-head">
+        <button class="nav-btn" id="prevM">◀</button>
+        <div class="cal-title" id="calTitle"></div>
+        <button class="nav-btn" id="nextM">▶</button>
+      </div>
+      <div class="dow-row">
+        <div class="dow">L</div><div class="dow">M</div><div class="dow">X</div>
+        <div class="dow">J</div><div class="dow">V</div><div class="dow">S</div><div class="dow">D</div>
+      </div>
+      <div class="days-grid" id="daysGrid"></div>
+      <div class="stats">
+        <span id="monthStat">Mes: 0 / 0 días</span>
+        <span>🔵 Rutina · 🟢 Listo</span>
+      </div>
+    </div>
+
+    <div class="card" id="detailCard"></div>
+  </div>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbwBmtgOzx7Tj_SHhJDQJyed2R8IssR7NCM_m_SUkbWWV24Wt0iZtoQ_esp1-YBlRseg/exec";
+
+let state = null;
+let viewYear = new Date().getFullYear();
+let viewMonth = new Date().getMonth(); // 0..11
+let selectedDate = null;
+let lastKnownMonth = `${viewYear}-${viewMonth}`;
+
+function pad(n) { return String(n).padStart(2, "0"); }
+function fmtDate(y, m, d) { return `${y}-${pad(m + 1)}-${pad(d)}`; }
+function getDow(dateStr) {
+  const d = new Date(dateStr + "T12:00:00").getDay();
+  return String(d === 0 ? 7 : d);
+}
+
+function getProg(startStr, targetStr) {
+  const s = new Date(startStr + "T00:00:00");
+  const t = new Date(targetStr + "T00:00:00");
+  const week = Math.max(1, Math.floor((t - s) / (7 * 86400000)) + 1);
+  if (week <= 2) return { week, level: "Medio-Bajo · Base", sets: "3 × 10-12", rest: "90s", plank: "3 × 25-30s" };
+  if (week <= 4) return { week, level: "Medio-Bajo+ · Control", sets: "3 × 12-15", rest: "75s", plank: "3 × 35-40s" };
+  if (week <= 8) return { week, level: "Medio · Progresión", sets: "4 × 10-12", rest: "75s", plank: "3 × 45s" };
+  return { week, level: "Medio-Alto · Consolidación", sets: "4 × 12", rest: "60-75s", plank: "4 × 50-60s" };
+}
+
+async function api(params) {
+  document.getElementById("statusLine").textContent = "Sincronizando...";
+  try {
+    const qs = new URLSearchParams({ ...params, t: String(Date.now()) });
+    const r = await fetch(`${API_URL}?${qs.toString()}`, { cache: "no-store" });
+    const data = await r.json();
+    if (data.ok) {
+      state = data;
+      // Cambio automático de mes si cambió la fecha real
+      const curKey = data.today.slice(0, 7);
+      if (!selectedDate) {
+        selectedDate = data.today;
+        viewYear = Number(data.today.slice(0, 4));
+        viewMonth = Number(data.today.slice(5, 7)) - 1;
+        lastKnownMonth = curKey;
+      } else if (curKey !== lastKnownMonth) {
+        viewYear = Number(data.today.slice(0, 4));
+        viewMonth = Number(data.today.slice(5, 7)) - 1;
+        selectedDate = data.today;
+        lastKnownMonth = curKey;
+      }
+      render();
+      const progNow = getProg(state.startDate, state.today);
+      document.getElementById("statusLine").textContent = `Semana ${progNow.week} · ${progNow.level} · ☁️`;
+    }
+  } catch {
+    document.getElementById("statusLine").textContent = "Sin conexión";
+  }
+}
+
+function render() {
+  if (!state) return;
+  document.getElementById("btnGym").classList.toggle("active", state.mode === "gym");
+  document.getElementById("btnCasa").classList.toggle("active", state.mode === "casa");
+
+  const monthName = new Date(viewYear, viewMonth, 1).toLocaleDateString("es-CL", { month: "long", year: "numeric" });
+  document.getElementById("calTitle").textContent = monthName;
+
+  const firstDow = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7; // Lun=0..Dom=6
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const grid = document.getElementById("daysGrid");
+  grid.innerHTML = "";
+
+  for (let i = 0; i < firstDow; i++) {
+    const empty = document.createElement("div");
+    empty.className = "day empty";
+    grid.appendChild(empty);
+  }
+
+  let totalTrain = 0, totalDone = 0;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dStr = fmtDate(viewYear, viewMonth, d);
+    const dow = getDow(dStr);
+    const isTrain = Boolean(state.routines[dow]);
+    const isDone = Boolean(state.completed[dStr]);
+    if (isTrain) totalTrain++;
+    if (isDone) totalDone++;
+
+    const el = document.createElement("button");
+    el.className = "day" + (isTrain ? " train" : "") + (isDone ? " done" : "") +
+                   (dStr === state.today ? " today" : "") + (dStr === selectedDate ? " sel" : "");
+    el.textContent = isDone ? `${d} ✓` : d;
+    el.onclick = () => { selectedDate = dStr; render(); };
+    grid.appendChild(el);
+  }
+  document.getElementById("monthStat").textContent = `Mes: ${totalDone} / ${totalTrain} sesiones`;
+
+  renderDetail();
+}
+
+function renderDetail() {
+  const card = document.getElementById("detailCard");
+  const dow = getDow(selectedDate);
+  const routine = state.routines[dow];
+  const prog = getProg(state.startDate, selectedDate);
+  const isDone = Boolean(state.completed[selectedDate]);
+
+  if (!routine) {
+    card.innerHTML = `
+      <div class="badge">${selectedDate} · Descanso activo</div>
+      <div class="w-title">Día libre de pesas</div>
+      <div class="rest-msg">Hoy no toca rutina de fuerza. Ideal para recuperación, movilidad o partido/entrenamiento de futsal. Puedes tocar cualquier lunes, miércoles o viernes del calendario para ver sus 6 ejercicios.</div>
+    `;
+    return;
+  }
+
+  const sections = routine.groups.map(g => {
+    const items = g[state.mode].map((ex, i) => {
+      const reps = ex.includes("Plancha") ? prog.plank : prog.sets;
+      return `<li><span>${i + 1}. ${ex}</span><span class="ex-reps">${reps}</span></li>`;
+    }).join("");
+    return `<div class="sec-box"><div class="sec-name">${g.sector}</div><ul class="ex-list">${items}</ul></div>`;
+  }).join("");
+
+  card.innerHTML = `
+    <div class="badge">${selectedDate} · Semana ${prog.week} · ${state.mode.toUpperCase()}</div>
+    <div class="w-title">${routine.name}</div>
+    <div class="w-meta">${prog.level} · Descanso ${prog.rest} · ~45 min</div>
+    ${sections}
+    <button class="btn-done ${isDone ? "is-done" : ""}" id="btnToggleDone">
+      ${isDone ? "✓ Día completado (tocar para desmarcar)" : "Marcar día como completado"}
+    </button>
+  `;
+
+  document.getElementById("btnToggleDone").onclick = () => {
+    api({ action: "toggle", date: selectedDate, routine: routine.name });
+  };
+}
+
+document.getElementById("prevM").onclick = () => {
+  viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } render();
+};
+document.getElementById("nextM").onclick = () => {
+  viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } render();
+};
+document.getElementById("btnGym").onclick = () => api({ action: "setMode", mode: "gym" });
+document.getElementById("btnCasa").onclick = () => api({ action: "setMode", mode: "casa" });
+
+api({ action: "state" });
+setInterval(() => api({ action: "state" }), 30000);
+</script>
+</body>
+</html>
